@@ -1,5 +1,4 @@
-import { loadFont } from "@remotion/fonts";
-import { staticFile } from "remotion";
+import { continueRender, delayRender, staticFile } from "remotion";
 
 // Fon disimpan secara tempatan dalam public/fonts (lesen SIL OFL) — render tidak bergantung pada internet.
 const faces: [string, string, string][] = [
@@ -11,9 +10,25 @@ const faces: [string, string, string][] = [
   ["Montserrat", "500", "montserrat-latin-500-normal.woff2"],
   ["Montserrat", "600", "montserrat-latin-600-normal.woff2"],
 ];
-faces.forEach(([family, weight, file]) => {
-  loadFont({ family, url: staticFile(`fonts/${file}`), weight, format: "woff2" });
-});
+
+const loadOne = async ([family, weight, file]: [string, string, string], tries = 3): Promise<void> => {
+  for (let i = 0; i < tries; i++) {
+    try {
+      const face = new FontFace(family, `url('${staticFile(`fonts/${file}`)}') format('woff2')`, { weight });
+      await face.load();
+      document.fonts.add(face);
+      return;
+    } catch (e) {
+      if (i === tries - 1) console.warn(`Fon gagal dimuat: ${file}`, e);
+    }
+  }
+};
+
+if (typeof document !== "undefined") {
+  // Satu delayRender untuk semua fon, dengan had masa panjang
+  const handle = delayRender("Memuat fon Cinzel & Montserrat", { timeoutInMilliseconds: 120000 });
+  Promise.all(faces.map((f) => loadOne(f))).finally(() => continueRender(handle));
+}
 
 export const fonts = {
   display: "Cinzel, serif",
