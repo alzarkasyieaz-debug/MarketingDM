@@ -1,33 +1,31 @@
-import { continueRender, delayRender, staticFile } from "remotion";
+import { fontData } from "./fontData";
 
-// Fon disimpan secara tempatan dalam public/fonts (lesen SIL OFL) — render tidak bergantung pada internet.
+// Fon Cinzel & Montserrat (SIL OFL) dibenam sebagai data — tiada permintaan rangkaian semasa render.
 const faces: [string, string, string][] = [
-  ["Cinzel", "400", "cinzel-latin-400-normal.woff2"],
-  ["Cinzel", "600", "cinzel-latin-600-normal.woff2"],
-  ["Cinzel", "700", "cinzel-latin-700-normal.woff2"],
-  ["Montserrat", "300", "montserrat-latin-300-normal.woff2"],
-  ["Montserrat", "400", "montserrat-latin-400-normal.woff2"],
-  ["Montserrat", "500", "montserrat-latin-500-normal.woff2"],
-  ["Montserrat", "600", "montserrat-latin-600-normal.woff2"],
+  ["Cinzel", "400", "cinzel-latin-400-normal"],
+  ["Cinzel", "600", "cinzel-latin-600-normal"],
+  ["Cinzel", "700", "cinzel-latin-700-normal"],
+  ["Montserrat", "300", "montserrat-latin-300-normal"],
+  ["Montserrat", "400", "montserrat-latin-400-normal"],
+  ["Montserrat", "500", "montserrat-latin-500-normal"],
+  ["Montserrat", "600", "montserrat-latin-600-normal"],
 ];
 
-const loadOne = async ([family, weight, file]: [string, string, string], tries = 3): Promise<void> => {
-  for (let i = 0; i < tries; i++) {
-    try {
-      const face = new FontFace(family, `url('${staticFile(`fonts/${file}`)}') format('woff2')`, { weight });
-      await face.load();
-      document.fonts.add(face);
-      return;
-    } catch (e) {
-      if (i === tries - 1) console.warn(`Fon gagal dimuat: ${file}`, e);
-    }
-  }
+const toBuffer = (b64: string) => {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
 };
 
+// Fon daripada data binari diproses serta-merta; tiada delayRender diperlukan
+// (menunggu face.load() boleh tergantung dalam tab pelayar latar semasa render panjang).
 if (typeof document !== "undefined") {
-  // Satu delayRender untuk semua fon, dengan had masa panjang
-  const handle = delayRender("Memuat fon Cinzel & Montserrat", { timeoutInMilliseconds: 120000 });
-  Promise.all(faces.map((f) => loadOne(f))).finally(() => continueRender(handle));
+  faces.forEach(([family, weight, key]) => {
+    const face = new FontFace(family, toBuffer(fontData[key]), { weight });
+    document.fonts.add(face);
+    face.load().catch((e) => console.warn("Fon gagal dimuat", key, e));
+  });
 }
 
 export const fonts = {
